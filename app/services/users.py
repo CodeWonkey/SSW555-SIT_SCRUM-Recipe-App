@@ -8,7 +8,7 @@ from typing import Iterable
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from app.services.meal_plan import add_recipe, empty_plan
+from app.services.meal_plan import add_recipe, empty_plan, remove_recipe
 from app.services.pantry import PantryItem, add_item
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -190,6 +190,12 @@ class UserService:
         """Assign a saved recipe to one day of this account's weekly plan."""
         user = self._require_user(user_id)
         user.meal_plan = add_recipe(user.meal_plan, day, recipe_id)
+        return user
+
+    def remove_meal(self, user_id: str, day: str, recipe_id: str) -> User:
+        """Remove a recipe from one day. Saved recipes and other days stay as they are."""
+        user = self._require_user(user_id)
+        user.meal_plan = remove_recipe(user.meal_plan, day, recipe_id)
         return user
     
     def save_favorite(self, user_id: str, recipe_id: str) -> User:
