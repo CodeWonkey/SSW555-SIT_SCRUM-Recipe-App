@@ -60,6 +60,29 @@ def register_planning_routes(bp, service, users, current_user):
             recipes=service.list_recipes(),
         )
 
+    @bp.post("/meal-plan/remove")
+    def remove_meal():
+        user = current_user()
+        if user is None:
+            return redirect(url_for("main.login"))
+
+        recipe_id = request.form.get("recipe_id", "")
+        try:
+            service.get(recipe_id.strip())
+        except RecipeNotFound:
+            abort(404)
+        try:
+            users.remove_meal(user.id, request.form.get("day", ""), recipe_id)
+        except ValueError as exc:
+            return render_template(
+                "meal_plan.html",
+                user=user,
+                days=days_with_recipes(user),
+                recipes=service.list_recipes(),
+                error=str(exc),
+            ), 400
+        return redirect(url_for("main.meal_plan"))
+
     @bp.post("/recipes/<recipe_id>/cooked")
     def mark_recipe_cooked(recipe_id: str):
         user = current_user()
