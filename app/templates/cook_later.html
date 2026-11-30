@@ -12,6 +12,11 @@
         <article class="recipe-card">
           <h3><a href="{{ url_for('main.recipe_detail', recipe_id=recipe.id) }}">{{ recipe.title }}</a></h3>
           <p>{{ recipe.ingredients|length }} ingredients · {{ recipe.servings }} servings</p>
+
+          <form method="POST" action="{{ url_for('main.remove_cook_later', recipe_id=recipe.id) }}">
+            <input type="hidden" name="source" value="cook_later">
+            <button type="submit" class="button button-outline">Remove from Cook Later</button>
+          </form>
         </article>
       {% endfor %}
     </div>

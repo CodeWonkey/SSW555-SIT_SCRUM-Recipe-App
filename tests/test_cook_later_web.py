@@ -58,12 +58,14 @@ class CookLaterWebTests(unittest.TestCase):
         self.assertIn(b"Tomato Pasta", response.data)
         self.assertNotIn(b"Tomato Soup", response.data)
 
-    def test_saved_recipe_shows_added_state(self):
+    def test_saved_recipe_shows_remove_button(self):
         self.client.post("/recipes/pasta/cook-later")
 
         response = self.client.get("/recipes/pasta")
 
-        self.assertIn(b"Added to Cook Later", response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b">Remove from Cook Later</button>", response.data)
+        self.assertIn(b"/recipes/pasta/cook-later/remove", response.data)
         self.assertNotIn(b">Cook Later</button>", response.data)
 
     def test_other_recipe_still_offers_button(self):
@@ -168,6 +170,120 @@ class CookLaterWebTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'href="/cook-later"', response.data)
 
+    def test_removing_recipe_preserves_recipe_in_service(self):
+        self.client.post("/recipes/pasta/cook-later")
+        self.assertEqual(self.user.cook_later, ["pasta"])
+
+        response = self.client.post(
+            "/recipes/pasta/cook-later/remove",
+            data={"source": "recipe_detail"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.user.cook_later, [])
+        self.assertEqual(self.service.get("pasta").title, "Tomato Pasta")
+        self.assertTrue(
+            response.headers["Location"].endswith("/recipes/pasta")
+        )
+
+        response = self.client.get("/recipes/pasta")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b">Cook Later</button>", response.data)
+
+    def test_removing_from_list_redirects_to_cook_later(self):
+        self.client.post("/recipes/pasta/cook-later")
+
+        response = self.client.get("/cook-later")
+
+        self.assertIn(b">Remove from Cook Later</button>", response.data)
+        self.assertIn(b"/recipes/pasta/cook-later/remove", response.data)
+
+        response = self.client.post(
+            "/recipes/pasta/cook-later/remove",
+            data={"source": "cook_later"},
+            follow_redirects=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.request.path, "/cook-later")
+        self.assertEqual(self.user.cook_later, [])
+        self.assertIn(b"No recipes saved for later yet.", response.data)
+        self.assertIn(
+            b"Recipe removed from your cook-later list.",
+            response.data,
+        )
+
+    def test_removing_twice_is_safe(self):
+        self.client.post("/recipes/pasta/cook-later")
+        self.client.post("/recipes/pasta/cook-later/remove")
+
+        response = self.client.post(
+            "/recipes/pasta/cook-later/remove"
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.user.cook_later, [])
+        self.assertEqual(self.service.get("pasta").title, "Tomato Pasta")
+
+    def test_removing_missing_recipe_returns_404(self):
+        self.client.post("/recipes/pasta/cook-later")
+
+        response = self.client.post(
+            "/recipes/missing/cook-later/remove"
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(self.user.cook_later, ["pasta"])
+
+    def test_removal_rejects_get_requests(self):
+        self.client.post("/recipes/pasta/cook-later")
+
+        response = self.client.get(
+            "/recipes/pasta/cook-later/remove"
+        )
+
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(self.user.cook_later, ["pasta"])
+
+    def test_anonymous_user_cannot_remove_recipe(self):
+        self.client.post("/recipes/pasta/cook-later")
+        anonymous = create_app(self.service, self.users).test_client()
+
+        response = anonymous.post(
+            "/recipes/pasta/cook-later/remove"
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+        self.assertEqual(self.user.cook_later, ["pasta"])
+
+    def test_removal_does_not_affect_other_users(self):
+        self.client.post("/recipes/pasta/cook-later")
+
+        other = self.users.register(
+            name="Bob",
+            email="bob@example.com",
+            password="password-456",
+        )
+        other_client = self.sign_in(other)
+        other_client.post("/recipes/pasta/cook-later")
+
+        self.client.post("/recipes/pasta/cook-later/remove")
+
+        self.assertEqual(self.user.cook_later, [])
+        self.assertEqual(other.cook_later, ["pasta"])
+
+    def test_removal_preserves_other_recipes_and_favorites(self):
+        self.client.post("/recipes/pasta/cook-later")
+        self.client.post("/recipes/soup/cook-later")
+        self.client.post("/recipes/pasta/favorite")
+
+        self.client.post("/recipes/pasta/cook-later/remove")
+
+        self.assertEqual(self.user.cook_later, ["soup"])
+        self.assertEqual(self.user.favorites, ["pasta"])
+        self.assertEqual(self.service.get("pasta").title, "Tomato Pasta")
 
 if __name__ == "__main__":
     unittest.main()

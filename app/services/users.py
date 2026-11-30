@@ -208,6 +208,15 @@ class UserService:
 
         return user
 
+    def remove_cook_later(self, user_id: str, recipe_id: str) -> User:
+        """Remove a recipe from this user's personal cook-later list."""
+        user = self._require_user(user_id)
+
+        if recipe_id in user.cook_later:
+            user.cook_later.remove(recipe_id)
+
+        return user
+
     def save_personal_note(
         self,
         user_id: str,
