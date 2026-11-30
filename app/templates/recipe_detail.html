@@ -161,7 +161,33 @@
     </form>
   </section>
   {% endif %}
+  <section class="timer-panel" id="cooking-timer" aria-labelledby="timer-heading">
+    <h2 id="timer-heading">Cooking Timer</h2>
+    <p class="field-hint">Set a countdown timer while following the recipe steps.</p>
 
+    <div class="timer-controls">
+      <div class="form-field">
+        <label for="timer-minutes">Minutes</label>
+        <input type="number" id="timer-minutes" min="0" max="999" step="1" value="5" inputmode="numeric">
+      </div>
+      <div class="form-field">
+        <label for="timer-seconds">Seconds</label>
+        <input type="number" id="timer-seconds" min="0" max="59" step="1" value="0" inputmode="numeric">
+      </div>
+    </div>
+
+    <p class="timer-display" id="timer-display">05:00</p>
+    <p class="timer-status" id="timer-status" role="status" aria-live="polite">Ready</p>
+    <p class="form-error" id="timer-error" role="alert" hidden></p>
+
+    <div class="form-actions">
+      <button type="button" class="button" id="timer-start">Start Timer</button>
+      <button type="button" class="button button-outline" id="timer-pause" disabled>Pause</button>
+      <button type="button" class="button button-outline" id="timer-reset">Reset</button>
+    </div>
+  </section>
+  <script src="{{ url_for('static', filename='js/cooking_timer.js') }}" defer></script>
+  
   <section>
     <h2>Steps</h2>
     <ol>

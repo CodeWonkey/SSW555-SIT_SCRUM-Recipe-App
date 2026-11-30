@@ -110,6 +110,17 @@ h3 { font-family: Georgia, serif; font-size: 1.3rem; }
 .leftovers-panel .recipe-form { margin-top: 14px; gap: 14px; }
 .leftover-list { max-width: 760px; padding-left: 20px; }
 .leftover-list li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+/* US-32: cooking timer panel and zero-time alert. */
+.timer-panel { margin: 24px 0; padding: 20px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.timer-panel h2 { margin-bottom: 6px; }
+.timer-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 14px; }
+.timer-controls input { width: 100px; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.timer-controls input:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.timer-display { margin: 14px 0 4px; font-family: Georgia, serif; font-size: 2.25rem; font-weight: 700; letter-spacing: .04em; color: var(--green-dark); font-variant-numeric: tabular-nums; }
+.timer-status { margin: 0 0 14px; color: var(--muted); font-weight: 600; }
+.timer-panel.timer-alert { border-color: #c0392b; background: #fdf0ee; }
+.timer-panel.timer-alert .timer-display,
+.timer-panel.timer-alert .timer-status { color: #8a2a20; }
 @media (max-width: 600px) {
   .section-heading { align-items: start; flex-direction: column; }
   .intro { padding-top: 58px; }
