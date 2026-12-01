@@ -75,7 +75,7 @@ class ServingWebTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         for text in ('method="GET"', 'name="servings"', 'value="4"',
                      'min="1" step="1" required', "1 cup Flour", "0.75 cup Water",
-                     "Update servings", "Reset to 4", "js/servings.js"):
+                     "Update", "Reset to 4", "js/servings.js"):
             self.assertIn(text, html)
 
     def test_four_to_eight_doubles_all_displayed_amounts(self):

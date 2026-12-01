@@ -55,13 +55,14 @@ class NutritionWebTests(unittest.TestCase):
             self.assertIn(text.encode(), response.data)
         self.assertNotIn(b"Nutrition info unavailable", response.data)
 
-    def test_missing_empty_and_partial_nutrition_show_message_without_blank_fields(self):
+    def test_missing_empty_and_partial_nutrition_are_omitted(self):
         for nutrition in (None, Nutrition(), Nutrition(calories=250)):
             with self.subTest(nutrition=nutrition):
                 self.recipe.nutrition = nutrition
                 response = self.client.get("/recipes/r1")
                 self.assertEqual(response.status_code, 200)
-                self.assertIn(b"Nutrition info unavailable", response.data)
+                self.assertNotIn(b"Nutrition info unavailable", response.data)
+                self.assertNotIn(b'id="nutrition-heading"', response.data)
                 self.assertNotIn(b"<dt>", response.data)
                 self.assertIn(b"Simmer", response.data)
 
@@ -87,7 +88,9 @@ class NutritionWebTests(unittest.TestCase):
         self.client.post("/recipes/add", data=form_data(calories="", protein="", carbs="", fat=""))
         recipe = self.service.list_recipes()[-1]
         self.assertIsNone(recipe.nutrition)
-        self.assertIn(b"Nutrition info unavailable", self.client.get(f"/recipes/{recipe.id}").data)
+        page = self.client.get(f"/recipes/{recipe.id}")
+        self.assertNotIn(b"Nutrition info unavailable", page.data)
+        self.assertNotIn(b'id="nutrition-heading"', page.data)
 
     def test_invalid_macro_submission_never_creates_or_changes_recipe(self):
         for invalid in ("-1", "NaN", "inf", "abc", ""):
@@ -111,7 +114,8 @@ class NutritionWebTests(unittest.TestCase):
         self.assertEqual(self.recipe.nutrition, Nutrition(300, 15, 40, 0))
         response = self.client.post("/recipes/r1/edit", data=form_data(
             calories="", protein="", carbs="", fat=""), follow_redirects=True)
-        self.assertIn(b"Nutrition info unavailable", response.data)
+        self.assertNotIn(b"Nutrition info unavailable", response.data)
+        self.assertNotIn(b'id="nutrition-heading"', response.data)
         self.assertIsNone(self.recipe.nutrition)
 
     def test_legacy_edit_without_nutrition_fields_preserves_macros(self):

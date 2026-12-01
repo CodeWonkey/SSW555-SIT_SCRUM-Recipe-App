@@ -9,8 +9,8 @@
     <a class="button" href="{{ url_for('main.pantry_suggestions') }}">Suggest recipes</a>
   </section>
 
-  <section>
-    <h2>Add an ingredient</h2>
+  <section class="pantry-section">
+    <h3>Add an ingredient</h3>
     {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
     <form method="POST" class="pantry-form">
       <p class="form-field">
@@ -34,7 +34,7 @@
       <button class="button" type="submit">Add item</button>
     </form>
 
-    <h2>Your pantry</h2>
+    <h3>Your pantry</h3>
     {% if pantry %}
       <ul class="pantry-items">
         {% for item in pantry %}
