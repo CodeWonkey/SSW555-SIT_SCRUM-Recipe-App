@@ -185,6 +185,19 @@ def register_planning_routes(bp, service, users, current_user):
         flash("Saved to your favorites.", "success")
         return redirect(url_for("main.recipe_detail", recipe_id=recipe_id))
 
+    @bp.post("/recipes/<recipe_id>/unfavorite")
+    def remove_favorite(recipe_id: str):
+        user = current_user()
+        if user is None:
+            return redirect(url_for("main.login"))
+        try:
+            service.get(recipe_id)
+        except RecipeNotFound:
+            abort(404)
+        users.remove_favorite(user.id, recipe_id)
+        flash("Removed from your favorites.", "success")
+        return redirect(url_for("main.recipe_detail", recipe_id=recipe_id))
+
     @bp.get("/favorites")
     def favorites():
         user = current_user()

@@ -205,6 +205,13 @@ class UserService:
             user.favorites.append(recipe_id)
         return user
 
+    def remove_favorite(self, user_id: str, recipe_id: str) -> User:
+        """Remove a saved recipe for one user, if it is present."""
+        user = self._require_user(user_id)
+        if recipe_id in user.favorites:
+            user.favorites.remove(recipe_id)
+        return user
+
     def save_cook_later(self, user_id: str, recipe_id: str) -> User:
         """Add a recipe to this user's personal cook-later list."""
         user = self._require_user(user_id)

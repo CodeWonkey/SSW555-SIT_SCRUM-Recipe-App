@@ -40,6 +40,8 @@ class ShoppingListWebTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Your shopping list is empty.", response.data)
+        self.assertIn(b"Prepare my list", response.data)
+        self.assertIn(b"/shopping-list/prepare", response.data)
 
     def test_recipe_details_has_add_to_shopping_list_button(self):
         response = self.client.get("/recipes/pasta")
@@ -162,6 +164,56 @@ class ShoppingListWebTests(unittest.TestCase):
         pantry = self.users.get("test-user").pantry
         self.assertEqual(len(pantry), 1)
         self.assertEqual(pantry[0].quantity, 3)
+
+    def test_prepare_list_combines_meal_plan_and_subtracts_pantry(self):
+        user = self.users.get("test-user")
+        user.meal_plan["monday"] = ["pasta"]
+        user.meal_plan["tuesday"] = ["soup"]
+        self.users.add_pantry_item(user.id, "Tomatoes", 3, "cups")
+        self.users.add_pantry_item(user.id, "Olive oil", 0.5, "tbsp")
+
+        response = self.client.post("/shopping-list/prepare", follow_redirects=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Prepared your shopping list from the weekly meal plan", response.data)
+        self.assertIn(b"0.5 tbsp Olive oil", response.data)
+        self.assertIn(b"500 ml Water", response.data)
+        self.assertNotIn(b"Tomatoes", response.data)
+
+    def test_prepare_list_sums_recipes_scheduled_multiple_times_and_is_idempotent(self):
+        user = self.users.get("test-user")
+        user.meal_plan["monday"] = ["pasta"]
+        user.meal_plan["tuesday"] = ["pasta"]
+        self.users.add_pantry_item(user.id, "Tomatoes", 3, "cups")
+        self.users.add_pantry_item(user.id, "Olive oil", 0.5, "tbsp")
+
+        self.client.post("/shopping-list/prepare")
+        response = self.client.post("/shopping-list/prepare", follow_redirects=True)
+
+        self.assertIn(b"1 cups Tomatoes", response.data)
+        self.assertIn(b"1.5 tbsp Olive oil", response.data)
+        self.assertEqual(response.data.count(b"1 cups Tomatoes"), 1)
+        self.assertEqual(response.data.count(b"1.5 tbsp Olive oil"), 1)
+
+    def test_prepared_meal_plan_items_are_added_to_manually_selected_recipes(self):
+        user = self.users.get("test-user")
+        user.meal_plan["monday"] = ["pasta"]
+        self.users.add_pantry_item(user.id, "Tomatoes", 2, "cups")
+        self.users.add_pantry_item(user.id, "Olive oil", 1, "tbsp")
+        self.client.post("/recipes/soup/shopping-list")
+
+        response = self.client.post("/shopping-list/prepare", follow_redirects=True)
+
+        self.assertIn(b"1 cups tomatoes", response.data)
+        self.assertIn(b"500 ml Water", response.data)
+        self.assertNotIn(b"Olive oil", response.data)
+
+    def test_prepare_list_requires_sign_in(self):
+        anonymous = create_app(self.service, self.users).test_client()
+        response = anonymous.post("/shopping-list/prepare")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
 
 
 if __name__ == "__main__":
