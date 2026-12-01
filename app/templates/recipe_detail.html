@@ -211,9 +211,10 @@
     </div>
   </section>
   <script src="{{ url_for('static', filename='js/cooking_timer.js') }}" defer></script>
-  
+
   <section>
     <h2>Steps</h2>
+    <p><a class="button button-outline" href="{{ url_for('main.cook_recipe', recipe_id=recipe.id) }}">Start hands-free cooking</a></p>
     <ol>
       {% for step in recipe.steps %}
         <li>{{ step }}</li>
