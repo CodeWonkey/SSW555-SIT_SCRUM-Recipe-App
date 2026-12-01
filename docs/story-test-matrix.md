@@ -41,9 +41,9 @@ Use synthetic data and keep each case aligned with that story's acceptance crite
 | US-33 Edit a weekly meal plan | Remove a recipe from one day only. It stays in saved recipes and on any other day. An empty day shows "Nothing planned." | Planned |
 | US-34 Add a photo to a recipe | Accept a supported image and reject an invalid file. The image stays with that recipe. | Planned |
 | US-35 Add personal notes to a recipe | Add and edit a note. The note stays attached to that recipe. | Service model only |
-| US-36 Suggest recipes based on available pantry items | Rank recipes by the share of ingredients on hand and show the missing ones. An empty pantry does not invent matches. | `tests/test_recipe_service.py` |
+| US-36 Suggest recipes based on available pantry items | Rank recipes by fewest unavailable ingredients, show the missing ones, and label whether they are ready, partially available, or unavailable. | `tests/test_recipe_service.py`, `tests/test_pantry_suggestions_web.py` |
 | US-37 Enable hands-free cooking mode | Move forward and back by voice. Handle a denied microphone and noisy input. | Planned |
-| US-38 Auto-generate shopping list from weekly meal plan | Combine ingredients from the planned meals, merge a matching name and unit, and keep items that were added by hand. | Ingredient aggregation is covered in `tests/test_recipe_service.py`. Generation from the meal plan is planned. |
+| US-38 Auto-generate shopping list from weekly meal plan | Combine ingredients from planned meals, subtract matching pantry quantities, and retain items added by hand. | `tests/test_recipe_service.py`, `tests/test_shopping_list_web.py` |
 | US-39 Add a recipe to a cook-later list | Add a recipe once and ignore a duplicate. Removing the list entry keeps the recipe. | `tests/test_cook_later.py` |
 | US-40 Receive ingredient expiration alerts | Warn when an ingredient is within three days of expiring. Cover the boundary dates and an already expired item. | Planned |
 | US-41 Log in and log out of account | Sign in, log out, and sign in to a different account on the same device. | `tests/test_login_web.py` |

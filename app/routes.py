@@ -3,7 +3,11 @@ import uuid
 from flask import Blueprint, Response, abort, render_template, request, redirect, url_for, flash, send_file, session
 from werkzeug.utils import secure_filename
 from app.services.diet_labels import clean_diet_labels, diet_label_choices, is_unsuitable
-from app.services.measurement_conversion import convert_to_metric
+from app.services.measurement_conversion import (
+    CONVERSION_TARGETS,
+    MEASUREMENT_SYSTEMS,
+    convert_measurements,
+)
 from app.services.recipe_fetch import fetch_recipe_html
 from app.services.recipe_import import build_recipe_draft, extract_recipe
 from app.services.recipe_pdf import recipe_pdf
@@ -110,16 +114,19 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
 
     def _scaled_view(recipe: Recipe):
         system = request.args.get("units", "original")
-        if system not in {"original", "metric"}:
+        if system not in MEASUREMENT_SYSTEMS:
             system = "original"
+        target_unit = request.args.get("target_unit", "")
+        if not any(target_unit in units for units in CONVERSION_TARGETS.values()):
+            target_unit = ""
         try:
             target = _requested_servings(recipe.servings)
             ingredients = service.scale_ingredients(recipe.id, target)
-            if system == "metric":
-                ingredients = convert_to_metric(ingredients)
+            if system != "original" or target_unit:
+                ingredients = convert_measurements(ingredients, system, target_unit)
         except ValueError as exc:
-            return recipe.servings, recipe.ingredients, "original", str(exc)
-        return target, ingredients, system, None
+            return recipe.servings, recipe.ingredients, "original", "", str(exc)
+        return target, ingredients, system, target_unit, None
 
     @bp.get("/recipes/<recipe_id>/cook")
     def cook_recipe(recipe_id: str):
@@ -132,7 +139,7 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
 
         user = current_user()
         
-        target_servings, ingredients, measurement_system, error = _scaled_view(recipe)
+        target_servings, ingredients, measurement_system, target_unit, error = _scaled_view(recipe)
 
         return render_template(
             "recipe_detail.html",
@@ -143,6 +150,9 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
             target_servings=target_servings,
             servings_error=error,
             measurement_system=measurement_system,
+            measurement_systems=MEASUREMENT_SYSTEMS,
+            target_unit=target_unit,
+            conversion_targets=CONVERSION_TARGETS,
             unsuitable=is_unsuitable(recipe, user),
             personal_note=user.personal_notes.get(recipe_id, "") if user else "",
         ), 400 if error else 200

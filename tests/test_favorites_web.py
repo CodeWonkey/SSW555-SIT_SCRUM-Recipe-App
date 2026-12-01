@@ -38,8 +38,36 @@ class FavoritesWebTests(unittest.TestCase):
     def test_saved_recipe_shows_saved_state_instead_of_button(self):
         self.client.post("/recipes/pasta/favorite")
         response = self.client.get("/recipes/pasta")
-        self.assertIn(b"Saved</button>", response.data)
+        self.assertIn(b"Remove from Favorites", response.data)
+        self.assertIn(b"/recipes/pasta/unfavorite", response.data)
         self.assertNotIn(b"Save to Favorites", response.data)
+
+    def test_removing_a_saved_recipe_restores_save_action(self):
+        self.client.post("/recipes/pasta/favorite")
+        response = self.client.post("/recipes/pasta/unfavorite", follow_redirects=True)
+
+        self.assertEqual(self.user.favorites, [])
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Removed from your favorites", response.data)
+        self.assertIn(b"Save to Favorites", response.data)
+        self.assertNotIn(b"Remove from Favorites", response.data)
+
+    def test_removing_from_saved_list_keeps_recipe_available(self):
+        self.client.post("/recipes/pasta/favorite")
+        response = self.client.get("/favorites")
+        self.assertIn(b"/recipes/pasta/unfavorite", response.data)
+
+        response = self.client.post("/recipes/pasta/unfavorite", follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.user.favorites, [])
+        self.assertIsNotNone(self.service.get("pasta"))
+
+    def test_removing_an_unsaved_recipe_is_idempotent(self):
+        response = self.client.post("/recipes/pasta/unfavorite", follow_redirects=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.user.favorites, [])
+        self.assertIn(b"Removed from your favorites", response.data)
 
     def test_unsaved_recipe_still_offers_button_after_another_is_saved(self):
         self.client.post("/recipes/pasta/favorite")
@@ -60,8 +88,13 @@ class FavoritesWebTests(unittest.TestCase):
         self.assertEqual(self.client.post("/recipes/missing/favorite").status_code, 404)
         self.assertEqual(self.user.favorites, [])
 
+    def test_remove_missing_recipe_returns_404(self):
+        self.assertEqual(self.client.post("/recipes/missing/unfavorite").status_code, 404)
+        self.assertEqual(self.user.favorites, [])
+
     def test_save_rejects_get_requests(self):
         self.assertEqual(self.client.get("/recipes/pasta/favorite").status_code, 405)
+        self.assertEqual(self.client.get("/recipes/pasta/unfavorite").status_code, 405)
 
     def test_favorites_are_per_user(self):
         self.client.post("/recipes/pasta/favorite")
@@ -69,6 +102,17 @@ class FavoritesWebTests(unittest.TestCase):
         other_client = self.sign_in(other)
         self.assertNotIn(b"Tomato Pasta", other_client.get("/favorites").data)
         self.assertIn(b"Save to Favorites", other_client.get("/recipes/pasta").data)
+
+    def test_removing_a_favorite_does_not_affect_other_users(self):
+        other = self.users.register(name="Mom", email="mom@example.com", password="password-456")
+        other_client = self.sign_in(other)
+        self.client.post("/recipes/pasta/favorite")
+        other_client.post("/recipes/pasta/favorite")
+
+        self.client.post("/recipes/pasta/unfavorite")
+
+        self.assertEqual(self.user.favorites, [])
+        self.assertEqual(other.favorites, ["pasta"])
 
     def test_deleted_recipe_disappears_from_saved_list(self):
         self.client.post("/recipes/pasta/favorite")

@@ -12,6 +12,9 @@
         <article class="recipe-card">
           <h3><a href="{{ url_for('main.recipe_detail', recipe_id=recipe.id) }}">{{ recipe.title }}</a></h3>
           <p>{{ recipe.ingredients|length }} ingredients · {{ recipe.servings }} servings</p>
+          <form method="POST" action="{{ url_for('main.remove_favorite', recipe_id=recipe.id) }}">
+            <button type="submit" class="button button-outline button-small">Remove from Favorites</button>
+          </form>
         </article>
       {% endfor %}
     </div>
