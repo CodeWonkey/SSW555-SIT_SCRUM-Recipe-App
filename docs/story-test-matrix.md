@@ -45,7 +45,7 @@ Use synthetic data and keep each case aligned with that story's acceptance crite
 | US-37 Enable hands-free cooking mode | Move forward and back by voice. Handle a denied microphone and noisy input. | Planned |
 | US-38 Auto-generate shopping list from weekly meal plan | Combine ingredients from planned meals, subtract matching pantry quantities, and retain items added by hand. | `tests/test_recipe_service.py`, `tests/test_shopping_list_web.py` |
 | US-39 Add a recipe to a cook-later list | Add a recipe once and ignore a duplicate. Removing the list entry keeps the recipe. | `tests/test_cook_later.py` |
-| US-40 Receive ingredient expiration alerts | Warn when an ingredient is within three days of expiring. Cover the boundary dates and an already expired item. | Planned |
+| US-40 Receive ingredient expiration alerts | Warn when an ingredient is within three days of expiring. Cover the boundary dates and an already expired item. | `tests/test_pantry_expiration_web.py` |
 | US-41 Log in and log out of account | Sign in, log out, and sign in to a different account on the same device. | `tests/test_login_web.py` |
 | US-42 Track leftover meals | Save leftover portions and a storage date for a recipe, and show them again after reload. | Planned |
 

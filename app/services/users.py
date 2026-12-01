@@ -309,12 +309,16 @@ class UserService:
                       key=lambda entry: entry.stored_on, reverse=True)
 
     def add_pantry_item(
-        self, user_id: str, name: str, quantity: float | str, unit: str
+        self,
+        user_id: str,
+        name: str,
+        quantity: float | str,
+        unit: str,
+        expiration_date: date | str | None = None,
     ) -> PantryItem:
-        """Add an item to a user's pantry, combining matching name/unit entries."""
+        """Add a pantry item, combining entries with the same name, unit, and expiration."""
         user = self._require_user(user_id)
-
-        return add_item(user.pantry, name, quantity, unit)
+        return add_item(user.pantry, name, quantity, unit, expiration_date)
 
     def _require_user(self, user_id: str) -> User:
         user = self.get(user_id)
