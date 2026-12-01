@@ -46,6 +46,12 @@ class Review:
     edited: bool = False
 
 
+@dataclass(frozen=True)
+class RecipePhoto:
+    data: bytes = field(repr=False)
+    mimetype: str
+
+
 @dataclass
 class Recipe:
     id: str
@@ -62,3 +68,4 @@ class Recipe:
     reviews: list[Review] = field(default_factory=list)
     nutrition: Nutrition | None = None
     diet_labels: set[str] = field(default_factory=set)
+    photo: RecipePhoto | None = None

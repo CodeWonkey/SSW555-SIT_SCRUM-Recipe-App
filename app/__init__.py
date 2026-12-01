@@ -15,9 +15,12 @@ def create_app(service: RecipeService | None = None, users: UserService | None =
     if Flask is None:
         raise RuntimeError("Install the project dependencies with `python -m pip install -r requirements.txt`.")
     from app.routes import create_blueprint
+    from app.web.forms import MAX_RECIPE_PHOTO_BYTES
 
     app = Flask(__name__)
     app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me")
+    # Leave room for the recipe fields and multipart overhead alongside the photo.
+    app.config["MAX_CONTENT_LENGTH"] = MAX_RECIPE_PHOTO_BYTES + 1024 * 1024
     app.config["RECIPE_SERVICE"] = service or RecipeService()
     app.config["USER_SERVICE"] = users or UserService()
     app.register_blueprint(create_blueprint(app.config["RECIPE_SERVICE"], app.config["USER_SERVICE"]))

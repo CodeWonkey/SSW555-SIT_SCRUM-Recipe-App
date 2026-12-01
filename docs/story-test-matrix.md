@@ -39,7 +39,7 @@ Use synthetic data and keep each case aligned with that story's acceptance crite
 | US-31 Remove a Recipe from Favorites | Remove it from the saved list. The recipe stays searchable and can be saved again. | Service tests (`tests/test_recipe_service.py`) |
 | US-32 Use a cooking timer | Start, pause, and reset a timer from the recipe, and alert when it reaches zero. | Planned |
 | US-33 Edit a weekly meal plan | Remove a recipe from one day only. It stays in saved recipes and on any other day. An empty day shows "Nothing planned." | Planned |
-| US-34 Add a photo to a recipe | Accept a supported image and reject an invalid file. The image stays with that recipe. | Planned |
+| US-34 Add a photo to a recipe | Upload a JPEG, PNG, or WebP when creating or editing a recipe and display it with the saved recipe. Reject invalid files and keep the current photo when editing without a replacement. | `tests/test_recipe_photo_web.py` |
 | US-35 Add personal notes to a recipe | Add and edit a note. The note stays attached to that recipe. | Service model only |
 | US-36 Suggest recipes based on available pantry items | Rank recipes by fewest unavailable ingredients, show the missing ones, and label whether they are ready, partially available, or unavailable. | `tests/test_recipe_service.py`, `tests/test_pantry_suggestions_web.py` |
 | US-37 Enable hands-free cooking mode | Move forward and back by voice. Handle a denied microphone and noisy input. | Planned |
