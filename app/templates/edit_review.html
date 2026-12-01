@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Edit review · Recipe Journal{% endblock %}
 {% block content %}
-  <section class="section-heading">
+  <section class="section-heading page-top">
     <h2>Edit your review for {{ recipe.title }}</h2>
   </section>
   <form method="POST" action="{{ url_for('main.edit_submitted_review', recipe_id=recipe.id, review_id=review.id) }}" class="recipe-form">

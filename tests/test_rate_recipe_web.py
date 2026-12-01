@@ -37,7 +37,8 @@ class RateRecipeWebTests(unittest.TestCase):
     def test_saved_rating_is_shown_on_the_recipe(self):
         response = self.rate("4", follow=True)
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Rating: 4/5", response.data)
+        self.assertIn(b'value="4" checked', response.data)
+        self.assertNotIn(b"Rating:", response.data)
         self.assertIn(b"Rated recipe 4/5 stars", response.data)
 
     def test_saved_rating_is_shown_in_the_recipe_list(self):
@@ -57,7 +58,7 @@ class RateRecipeWebTests(unittest.TestCase):
     def test_current_rating_is_preselected_in_the_form(self):
         self.rate("3")
         response = self.client.get("/recipes/pasta")
-        self.assertIn(b'value="3" selected', response.data)
+        self.assertIn(b'value="3" checked', response.data)
 
     def test_rating_can_be_changed(self):
         self.rate("2")

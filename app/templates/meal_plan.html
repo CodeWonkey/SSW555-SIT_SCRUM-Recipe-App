@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Weekly meal plan · Recipe Journal{% endblock %}
 {% block content %}
-  <section class="section-heading">
+  <section class="section-heading page-top">
     <div>
       <p class="eyebrow">PLAN AHEAD</p>
       <h2>Weekly meal plan</h2>
@@ -54,7 +54,7 @@
                 <form method="POST" action="{{ url_for('main.remove_meal') }}">
                   <input type="hidden" name="day" value="{{ day.key }}">
                   <input type="hidden" name="recipe_id" value="{{ recipe.id }}">
-                  <button type="submit" class="button button-outline">Remove</button>
+                  <button type="submit" class="remove-meal" aria-label="Remove">×</button>
                 </form>
               </li>
             {% endfor %}
