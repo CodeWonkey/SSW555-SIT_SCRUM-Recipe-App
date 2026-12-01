@@ -56,12 +56,14 @@
       <legend>Dietary labels</legend>
       <p class="field-hint">Check every diet or allergy-free label this recipe meets. Vegan also counts as vegetarian.</p>
       {% set selected = form_recipe.diet_labels|default([], true) if form_recipe else [] %}
-      {% for value, label in diet_label_choices|default([]) %}
-        <label for="diet-{{ value }}">
-          <input type="checkbox" id="diet-{{ value }}" name="diet_labels" value="{{ value }}"{% if value in selected %} checked{% endif %}>
-          {{ label }}
-        </label>
-      {% endfor %}
+      <div class="diet-labels">
+        {% for value, label in diet_label_choices|default([]) %}
+          <label class="check-inline" for="diet-{{ value }}">
+            <input type="checkbox" id="diet-{{ value }}" name="diet_labels" value="{{ value }}"{% if value in selected %} checked{% endif %}>
+            {{ label }}
+          </label>
+        {% endfor %}
+      </div>
     </fieldset>
 
     <div class="form-field">
