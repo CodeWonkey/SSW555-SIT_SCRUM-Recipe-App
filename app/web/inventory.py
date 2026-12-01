@@ -1,4 +1,6 @@
 """Shopping checklist and pantry routes."""
+from datetime import date
+
 from flask import abort, render_template, request, redirect, url_for, flash, session
 
 from app.services.meal_plan import DAYS
@@ -141,13 +143,14 @@ def register_inventory_routes(bp, service, users, current_user):
                     request.form.get("name", ""),
                     request.form.get("quantity", ""),
                     request.form.get("unit", ""),
+                    request.form.get("expiration_date", ""),
                 )
                 flash("Ingredient added to your pantry.", "success")
                 return redirect(url_for("main.pantry"))
             except ValueError as exc:
                 error = str(exc)
 
-        return render_template("pantry.html", pantry=user.pantry, error=error)
+        return render_template("pantry.html", pantry=user.pantry, today=date.today(), error=error)
 
     @bp.get("/pantry/suggestions")
     def pantry_suggestions():
