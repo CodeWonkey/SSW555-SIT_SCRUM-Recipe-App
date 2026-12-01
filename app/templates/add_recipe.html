@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "components/ingredient_row.html" import ingredient_row %}
-{% set form_recipe = draft if draft is defined else recipe %}
+{% set form_recipe = draft or recipe %}
 {% set mode = "import" if imported else ("edit" if recipe else "add") %}
 {% set labels = {
   "import": ("Review imported", "IMPORTED RECIPE", "Review imported recipe", "Save recipe"),
@@ -24,11 +24,20 @@
     <p role="alert">{{ form_error }}</p>
   {% endif %}
 
-  <form method="POST" action="{{ url_for('main.edit_recipe', recipe_id=recipe.id) if recipe else url_for('main.add_recipe') }}" class="recipe-form">
+  <form method="POST" enctype="multipart/form-data" action="{{ url_for('main.edit_recipe', recipe_id=recipe.id) if recipe else url_for('main.add_recipe') }}" class="recipe-form">
     {% if imported %}<input type="hidden" name="_imported" value="1">{% endif %}
     <div class="form-field">
       <label for="title">Recipe title</label>
       <input type="text" id="title" name="title" required placeholder="e.g., Homemade Pancakes" value="{{ form_recipe.title if form_recipe else '' }}">
+    </div>
+
+    <div class="form-field">
+      <label for="photo">{{ 'Replace recipe photo' if recipe and recipe.photo else 'Recipe photo' }} (optional)</label>
+      {% if recipe and recipe.photo %}
+        <img class="recipe-photo recipe-photo-preview" src="{{ url_for('main.recipe_photo', recipe_id=recipe.id) }}" alt="Current photo of {{ recipe.title }}">
+      {% endif %}
+      <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" aria-describedby="recipe-photo-hint">
+      <p class="field-hint" id="recipe-photo-hint">JPEG, PNG, or WebP, up to 5 MB and 25 megapixels.</p>
     </div>
 
     <div class="form-field">

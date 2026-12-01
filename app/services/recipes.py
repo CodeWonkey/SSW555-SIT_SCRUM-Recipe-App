@@ -53,7 +53,7 @@ class RecipeService:
         recipe = self.get(recipe_id)
         allowed = {
             "title", "ingredients", "steps", "servings", "tags",
-            "notes", "source_link", "nutrition", "diet_labels",
+            "notes", "source_link", "nutrition", "diet_labels", "photo",
         }
         unknown = set(changes) - allowed
         if unknown:

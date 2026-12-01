@@ -23,6 +23,9 @@
     {% if recipe.tags %}
       <p class="eyebrow">{{ recipe.tags|join(" · ") }}</p>
     {% endif %}
+    {% if recipe.photo %}
+      <img class="recipe-photo recipe-detail-photo" src="{{ url_for('main.recipe_photo', recipe_id=recipe.id) }}" alt="Photo of {{ recipe.title }}">
+    {% endif %}
   </section>
 
   <section class="nutrition-panel" aria-labelledby="nutrition-heading">

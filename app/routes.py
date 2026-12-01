@@ -15,7 +15,7 @@ from app.services.recipe_share import recipe_share_text
 from app.services.recipes import RecipeNotFound, ReviewNotFound, ReviewPermissionDenied, RecipeService, Recipe
 from app.services.users import UserService
 from app.web.accounts import register_account_routes
-from app.web.forms import parse_recipe_form
+from app.web.forms import parse_recipe_form, parse_recipe_photo
 from app.web.inventory import register_inventory_routes
 from app.web.planning import register_planning_routes
 
@@ -157,6 +157,17 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
             personal_note=user.personal_notes.get(recipe_id, "") if user else "",
         ), 400 if error else 200
 
+    @bp.get("/recipes/<recipe_id>/photo")
+    def recipe_photo(recipe_id: str):
+        photo = _get_recipe_or_404(recipe_id).photo
+        if photo is None:
+            abort(404)
+        return Response(
+            photo.data,
+            mimetype=photo.mimetype,
+            headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+        )
+
     @bp.post("/recipes/<recipe_id>/personal-note")
     def save_personal_note(recipe_id: str):
         _get_recipe_or_404(recipe_id)
@@ -230,7 +241,8 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
                 )
 
             try:
-                new_recipe = Recipe(id=str(uuid.uuid4())[:8], **form_values)
+                photo = parse_recipe_photo(request.files.get("photo"))
+                new_recipe = Recipe(id=str(uuid.uuid4())[:8], photo=photo, **form_values)
                 service.create(new_recipe)
                 return redirect(url_for("main.home"))
             except ValueError as e:
@@ -250,13 +262,15 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
     @bp.route("/recipes/<recipe_id>/edit", methods=["GET", "POST"])
     def edit_recipe(recipe_id: str):
         recipe = _get_recipe_or_404(recipe_id)
+        draft = None
 
         if request.method == "POST":
             try:
-                service.update(
-                    recipe_id,
-                    **_recipe_form_values(existing_labels=recipe.diet_labels),
-                )
+                draft = _recipe_form_values(existing_labels=recipe.diet_labels)
+                photo = parse_recipe_photo(request.files.get("photo"))
+                if photo is not None:
+                    draft["photo"] = photo
+                service.update(recipe_id, **draft)
                 return redirect(url_for("main.recipe_detail", recipe_id=recipe_id))
             except ValueError as e:
                 flash(str(e), "danger")
@@ -264,6 +278,7 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
         return render_template(
             "add_recipe.html",
             recipe=recipe,
+            draft=draft,
             diet_label_choices=_label_choices(recipe.diet_labels),
         )
 
