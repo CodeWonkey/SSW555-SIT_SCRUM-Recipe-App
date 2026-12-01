@@ -22,7 +22,12 @@
       <label for="recipe-search">Search by recipe name or ingredient</label>
       <input type="search" id="recipe-search" name="q" value="{{ query }}" placeholder="e.g. pasta or tomatoes">
       <input type="hidden" name="sort" value="{{ sort }}">
-
+      {% if selected_tag %}
+        <input type="hidden" name="tag" value="{{ selected_tag }}">
+      {% endif %}
+      {% if favorites_only %}
+        <input type="hidden" name="favorites" value="1">
+      {% endif %}
     </div>
     <div class="form-actions">
       <button type="submit" class="button">Search</button>
@@ -31,9 +36,46 @@
       {% endif %}
     </div>
   </form>
+
+  <form id="filter-recipes" method="GET" action="{{ url_for('main.home') }}" class="recipe-form">
+    <input type="hidden" name="q" value="{{ query }}">
+    <input type="hidden" name="sort" value="{{ sort }}">
+
+    <div class="form-field">
+      <label for="tag-filter">Filter by tag:</label>
+      <select name="tag" id="tag-filter">
+        <option value="">All tags</option>
+        {% for tag in available_tags %}
+          <option value="{{ tag }}" {% if selected_tag and selected_tag.casefold() == tag.casefold() %}selected{% endif %}>
+            {{ tag }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-field">
+      <label for="favorites-filter">
+        <input type="checkbox" id="favorites-filter" name="favorites" value="1" {% if favorites_only %}checked{% endif %}>
+        Favorites only
+      </label>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="button">Apply Filters</button>
+      {% if selected_tag or favorites_only %}
+        <a class="button button-outline" href="{{ url_for('main.home', q=query or None, sort=sort) }}">Clear filters</a>
+      {% endif %}
+    </div>
+  </form>
   
   <form method="GET" action="{{ url_for('main.home') }}" class="recipe-form">
     <input type="hidden" name="q" value="{{ query }}">
+    {% if selected_tag %}
+      <input type="hidden" name="tag" value="{{ selected_tag }}">
+    {% endif %}
+    {% if favorites_only %}
+      <input type="hidden" name="favorites" value="1">
+    {% endif %}
 
     <div class="form-field">
       <label for="sort">Sort recipes by:</label>
@@ -73,6 +115,9 @@
       {% if query %}
       <h3>No recipes found.</h3>
       <p>No recipes match “{{ query }}”. Try another recipe name or ingredient.</p>
+      {% elif selected_tag or favorites_only %}
+      <h3>No matching recipes.</h3>
+      <p>No recipes match your active filter. Try clearing or changing your filters.</p>
       {% else %}
       <h3>Your recipe box is ready.</h3>
       <p>The first story to build is adding a recipe. This page is starter UI for the team to extend.</p>

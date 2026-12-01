@@ -48,11 +48,35 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
     def home():
         query = request.args.get("q", "").strip()
         sort = request.args.get("sort", "newest")
+        selected_tag = request.args.get("tag", "").strip()
+        favorites_only = request.args.get("favorites") == "1"
 
         if sort not in {"newest", "az", "za"}:
             sort = "newest"
 
+        viewer = current_user()
+        favorite_ids = viewer.favorites if viewer else set()
+
+        all_recipes = service.list_recipes()
+        available_tags = sorted(
+            {tag.strip() for recipe in all_recipes for tag in recipe.tags if tag.strip()},
+            key=str.casefold,
+        )
+
         recipes = service.search(query)
+
+        if selected_tag:
+            needle = selected_tag.casefold()
+            recipes = [
+                r for r in recipes
+                if any(t.casefold() == needle for t in r.tags)
+            ]
+
+        if favorites_only:
+            recipes = [
+                r for r in recipes
+                if r.id in favorite_ids or r.favorite
+            ]
 
         if sort == "newest":
             recipes = list(reversed(recipes))
@@ -63,12 +87,14 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
                 reverse=(sort == "za")
             )
 
-        viewer = current_user()
         return render_template(
             "index.html",
             recipes=recipes,
             query=query,
             sort=sort,
+            selected_tag=selected_tag,
+            favorites_only=favorites_only,
+            available_tags=available_tags,
             unsuitable_ids={
                 recipe.id for recipe in recipes if is_unsuitable(recipe, viewer)
             },
@@ -100,11 +126,6 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
         recipe = _get_recipe_or_404(recipe_id)
         return render_template("cook_recipe.html", recipe=recipe)
 
-    @bp.get("/recipes/<recipe_id>/cook")
-    def cook_recipe(recipe_id: str):
-        recipe = _get_recipe_or_404(recipe_id)
-        return render_template("cook_recipe.html", recipe=recipe)
-
     @bp.get("/recipes/<recipe_id>")
     def recipe_detail(recipe_id: str):
         recipe = _get_recipe_or_404(recipe_id)
@@ -117,12 +138,35 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
             "recipe_detail.html",
             recipe=recipe,
             is_saved=user is not None and recipe_id in user.favorites,
+            is_cook_later=user is not None and recipe_id in user.cook_later,
             ingredients=ingredients,
             target_servings=target_servings,
             servings_error=error,
             measurement_system=measurement_system,
             unsuitable=is_unsuitable(recipe, user),
+            personal_note=user.personal_notes.get(recipe_id, "") if user else "",
         ), 400 if error else 200
+
+    @bp.post("/recipes/<recipe_id>/personal-note")
+    def save_personal_note(recipe_id: str):
+        _get_recipe_or_404(recipe_id)
+
+        user = current_user()
+        if user is None:
+            return redirect(url_for("main.login"))
+
+        try:
+            users.save_personal_note(
+                user.id,
+                recipe_id,
+                request.form.get("personal_note", ""),
+            )
+        except ValueError as exc:
+            flash(str(exc), "danger")
+            return redirect(url_for("main.recipe_detail", recipe_id=recipe_id))
+
+        flash("Personal note saved.", "success")
+        return redirect(url_for("main.recipe_detail", recipe_id=recipe_id))
 
     @bp.get("/recipes/<recipe_id>/export.pdf")
     def export_recipe_pdf(recipe_id: str):
@@ -216,7 +260,6 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
     @bp.post("/recipes/<recipe_id>/reviews")
     def submit_recipe_review(recipe_id: str):
         _get_recipe_or_404(recipe_id)
-        stars = _form_int("stars")
         rating = _form_int("rating")
         
         try:

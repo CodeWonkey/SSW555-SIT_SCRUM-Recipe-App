@@ -47,10 +47,15 @@
       <section id="day-{{ day.key }}" class="day-plan">
         <h3>{{ day.label }}</h3>
         {% if day.recipes %}
-          <ul>
+          <ul class="planned-meals">
             {% for recipe in day.recipes %}
-              <li>
+              <li class="planned-meal">
                 <a href="{{ url_for('main.recipe_detail', recipe_id=recipe.id) }}">{{ recipe.title }}</a>
+                <form method="POST" action="{{ url_for('main.remove_meal') }}">
+                  <input type="hidden" name="day" value="{{ day.key }}">
+                  <input type="hidden" name="recipe_id" value="{{ recipe.id }}">
+                  <button type="submit" class="button button-outline">Remove</button>
+                </form>
               </li>
             {% endfor %}
           </ul>

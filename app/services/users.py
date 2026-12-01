@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from dataclasses import dataclass, field
 from typing import Iterable
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from app.services.meal_plan import add_recipe, empty_plan
+from app.services.meal_plan import add_recipe, empty_plan, remove_recipe
 from app.services.pantry import PantryItem, add_item
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -43,6 +43,15 @@ class CookingEvent:
     cooked_at: datetime
 
 
+@dataclass(frozen=True)
+class Leftover:
+    """Leftover portions saved for one recipe on a particular day."""
+
+    recipe_id: str
+    portions: int
+    stored_on: date
+
+
 @dataclass
 class User:
     id: str
@@ -54,8 +63,11 @@ class User:
     other_allergies: set[str] = field(default_factory=set)
     meal_plan: dict[str, list[str]] = field(default_factory=empty_plan)
     favorites: list[str] = field(default_factory=list)
+    cook_later: list[str] = field(default_factory=list)
     cooking_history: list[CookingEvent] = field(default_factory=list)
+    leftovers: list[Leftover] = field(default_factory=list)
     pantry: list[PantryItem] = field(default_factory=list)
+    personal_notes: dict[str, str] = field(default_factory=dict)
 
 
 
@@ -180,11 +192,59 @@ class UserService:
         user = self._require_user(user_id)
         user.meal_plan = add_recipe(user.meal_plan, day, recipe_id)
         return user
+
+    def remove_meal(self, user_id: str, day: str, recipe_id: str) -> User:
+        """Remove a recipe from one day. Saved recipes and other days stay as they are."""
+        user = self._require_user(user_id)
+        user.meal_plan = remove_recipe(user.meal_plan, day, recipe_id)
+        return user
     
     def save_favorite(self, user_id: str, recipe_id: str) -> User:
         user = self._require_user(user_id)
         if recipe_id not in user.favorites:
             user.favorites.append(recipe_id)
+        return user
+
+    def save_cook_later(self, user_id: str, recipe_id: str) -> User:
+        """Add a recipe to this user's personal cook-later list."""
+        user = self._require_user(user_id)
+
+        if recipe_id not in user.cook_later:
+            user.cook_later.append(recipe_id)
+
+        return user
+
+    def remove_cook_later(self, user_id: str, recipe_id: str) -> User:
+        """Remove a recipe from this user's personal cook-later list."""
+        user = self._require_user(user_id)
+
+        if recipe_id in user.cook_later:
+            user.cook_later.remove(recipe_id)
+
+        return user
+
+    def save_personal_note(
+        self,
+        user_id: str,
+        recipe_id: str,
+        note: str,
+    ) -> User:
+        """Save or update a personal note for a user's saved recipe."""
+        user = self._require_user(user_id)
+
+        if recipe_id not in user.favorites:
+            raise ValueError("Recipe must be saved before adding a personal note")
+
+        cleaned_note = note.strip()
+
+        if len(cleaned_note) > 2000:
+            raise ValueError("Personal note must be 2000 characters or fewer")
+
+        if cleaned_note:
+            user.personal_notes[recipe_id] = cleaned_note
+        else:
+            user.personal_notes.pop(recipe_id, None)
+
         return user
 
     def mark_recipe_cooked(
@@ -221,6 +281,25 @@ class UserService:
             key=lambda event: event.cooked_at,
             reverse=True,
         )
+
+    def save_leftovers(self, user_id: str, recipe_id: str,
+                       portions: int, stored_on: date) -> Leftover:
+        """Save leftovers only to the signed-in user's account."""
+        user = self._require_user(user_id)
+        if not recipe_id or not recipe_id.strip():
+            raise ValueError("Recipe ID is required")
+        if type(portions) is not int or portions < 1:
+            raise ValueError("Portions must be a whole number greater than zero")
+        if type(stored_on) is not date:
+            raise ValueError("Enter a valid storage date")
+        entry = Leftover(recipe_id, portions, stored_on)
+        user.leftovers.append(entry)
+        return entry
+
+    def get_leftovers(self, user_id: str) -> list[Leftover]:
+        """Newest storage dates first, without changing saved entry order."""
+        return sorted(self._require_user(user_id).leftovers,
+                      key=lambda entry: entry.stored_on, reverse=True)
 
     def add_pantry_item(
         self, user_id: str, name: str, quantity: float | str, unit: str
