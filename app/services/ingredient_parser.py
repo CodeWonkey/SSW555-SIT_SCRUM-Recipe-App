@@ -1,6 +1,8 @@
 """Parse ingredient lines into editable name, quantity, and unit fields."""
 import re
 
+from app.services.measurement_conversion import match_cooking_unit
+
 
 _FRACTIONS = {
     "¼": 1 / 4,
@@ -14,10 +16,7 @@ _FRACTIONS = {
     "⅞": 7 / 8,
 }
 _UNIT_PATTERNS = (
-    r"cups?", r"tablespoons?", r"tbsp\.?", r"teaspoons?", r"tsp\.?",
-    r"ounces?", r"oz\.?", r"pounds?", r"lbs?\.?", r"grams?", r"g",
-    r"kilograms?", r"kgs?\.?", r"millilit(?:er|re)s?", r"ml",
-    r"lit(?:er|re)s?", r"l", r"cloves?", r"cans?", r"packages?", r"pkgs?\.?",
+    r"cloves?", r"cans?", r"packages?", r"pkgs?\.?",
     r"slices?", r"pieces?", r"sticks?", r"pinches?", r"bunches?", r"heads?",
     r"sprigs?", r"leaves", r"fillets?", r"jars?", r"bottles?",
 )
@@ -76,9 +75,9 @@ def parse_ingredient(text: str) -> dict[str, float | int | str]:
     # Package sizes are often given in parentheses before the useful unit,
     # e.g. "1 (14-ounce) can diced tomatoes".
     remainder = re.sub(r"^\([^)]*\)\s*", "", remainder)
-    unit_match = _UNIT_RE.match(remainder)
+    unit_match = match_cooking_unit(remainder) or _UNIT_RE.match(remainder)
     if unit_match:
-        unit = unit_match.group("unit")
+        unit = unit_match.group().strip()
         name = remainder[unit_match.end():].strip(" ,")
     else:
         unit = ""

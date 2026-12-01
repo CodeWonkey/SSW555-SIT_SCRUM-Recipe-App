@@ -4,6 +4,8 @@ from dataclasses import replace
 from math import isfinite
 from typing import Iterable
 
+from app.services.pantry import PantryItem
+
 # Re-export models to preserve existing service imports.
 from app.models import Ingredient, Nutrition, Recipe, Review
 _WORD = re.compile(r"\b\w+\b")
@@ -51,7 +53,7 @@ class RecipeService:
         recipe = self.get(recipe_id)
         allowed = {
             "title", "ingredients", "steps", "servings", "tags",
-            "notes", "source_link", "nutrition", "diet_labels",
+            "notes", "source_link", "nutrition", "diet_labels", "photo",
         }
         unknown = set(changes) - allowed
         if unknown:
@@ -216,8 +218,25 @@ class RecipeService:
                 )
         return list(totals.values())
 
+    def shopping_items_after_pantry(
+        self, recipe_ids: Iterable[str], pantry_items: Iterable[PantryItem]
+    ) -> list[Ingredient]:
+        """Return meal requirements after subtracting matching pantry quantities."""
+        available: dict[tuple[str, str], float] = {}
+        for item in pantry_items:
+            key = (item.name.strip().casefold(), item.unit.strip().casefold())
+            available[key] = available.get(key, 0) + item.quantity
+
+        needed = []
+        for item in self.shopping_items(recipe_ids):
+            key = (item.name.strip().casefold(), item.unit.strip().casefold())
+            shortfall = item.quantity - available.get(key, 0)
+            if shortfall > 0:
+                needed.append(Ingredient(item.name, shortfall, item.unit))
+        return needed
+
     def pantry_suggestions(self, pantry_names: Iterable[str]) -> list[tuple[Recipe, float, list[str]]]:
-        """Return recipes ranked by exact normalized ingredient-name coverage."""
+        """Return recipes ranked by fewest unavailable, normalized ingredient names."""
         pantry = {name.strip().casefold() for name in pantry_names}
         ranked = []
         for recipe in self._recipes.values():
@@ -227,7 +246,7 @@ class RecipeService:
             missing = [ingredient.name for ingredient in recipe.ingredients
                        if ingredient.name.strip().casefold() not in pantry]
             ranked.append((recipe, score, missing))
-        return sorted(ranked, key=lambda row: (-row[1], row[0].title.casefold()))
+        return sorted(ranked, key=lambda row: (len(row[2]), row[0].title.casefold()))
 
     def add_recipe_from_socials(self, recipe_id: str) -> Recipe:
         return self.set_favorite(recipe_id)

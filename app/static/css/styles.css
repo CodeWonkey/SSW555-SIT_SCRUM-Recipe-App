@@ -80,6 +80,10 @@ h3 { font-family: Georgia, serif; font-size: 1.3rem; }
 .recipe-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
 .recipe-card, .empty-state { padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .recipe-card p:last-child, .empty-state p { margin-bottom: 0; color: var(--muted); }
+.recipe-photo { display: block; max-width: 100%; height: auto; border-radius: 8px; }
+.recipe-card-photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: 16px; }
+.recipe-detail-photo { max-height: 440px; object-fit: contain; margin-top: 20px; }
+.recipe-photo-preview { max-height: 140px; object-fit: contain; }
 .recipe-card p.diet-warning, .diet-warning { margin-top: 8px; color: #8a2f2f; font-weight: 650; }
 .empty-state { background: var(--mint); }
 .site-footer { margin-top: 88px; padding: 22px 20px; border-top: 1px solid var(--line); color: var(--muted); text-align: center; font-size: .85rem; }
@@ -94,7 +98,7 @@ h3 { font-family: Georgia, serif; font-size: 1.3rem; }
 .form-field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; }
 .form-field label, .form-field legend { padding: 0; font-weight: 650; }
 .recipe-form input, .recipe-form textarea, .account-form input,
-.account-form select, .servings-form input, .pantry-form input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.account-form select, .servings-form input, .servings-form select, .pantry-form input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
 .recipe-form textarea { resize: vertical; }
 .recipe-form #servings { width: 110px; justify-self: start; }
 .recipe-form input::placeholder, .recipe-form textarea::placeholder, .account-form input::placeholder { color: var(--muted); }
@@ -159,9 +163,14 @@ h3 { font-family: Georgia, serif; font-size: 1.3rem; }
 .shopping-items input { width: 1.1rem; height: 1.1rem; }
 .pantry-section h3 { margin: 0 0 12px; }
 .pantry-section h3:not(:first-child) { margin-top: 28px; }
-.pantry-form { max-width: 680px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(100px, 1fr) minmax(100px, 1fr) auto; gap: 12px; align-items: end; margin-bottom: 8px; }
+.pantry-form { max-width: 680px; display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; margin-bottom: 8px; }
+.pantry-form .button { justify-self: start; }
 .pantry-items { max-width: 680px; display: grid; gap: 8px; padding: 0; list-style: none; }
 .pantry-items li { padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.pantry-expiration { display: block; font-size: .9rem; }
+.pantry-expiration-warning { color: #8a2a20; font-weight: 650; }
+.availability-tag { display: inline-block; margin: 0; padding: 5px 10px; border-radius: 999px; background: var(--mint); color: var(--green); font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.missing-ingredients { color: var(--muted); }
 
 /* US-42: leftover entry and summary display. */
 .leftovers-panel, .notes-panel { margin: 28px 0; padding: 20px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
@@ -195,6 +204,14 @@ h3 { font-family: Georgia, serif; font-size: 1.3rem; }
 .timer-panel.timer-alert { border-color: #c0392b; background: #fdf0ee; }
 .timer-panel.timer-alert .timer-display,
 .timer-panel.timer-alert .timer-status { color: #8a2a20; }
+/* US-37: readable step-by-step cooking, including narrow screens. */
+.cook-intro { padding-bottom: 24px; }
+.cook-mode { max-width: 760px; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.cook-steps { margin: 18px 0 26px; padding-left: 32px; font-size: clamp(1.3rem, 3vw, 1.9rem); line-height: 1.55; }
+.cook-steps [hidden] { display: none; }
+.cook-controls { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0; }
+.cook-controls button:disabled { opacity: .5; cursor: not-allowed; }
+
 @media (max-width: 600px) {
   .section-heading { align-items: start; flex-direction: column; }
   .intro, .page-top, .recipe-header { padding-top: 24px; }

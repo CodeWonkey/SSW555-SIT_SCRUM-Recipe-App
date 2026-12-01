@@ -6,6 +6,7 @@
     <p class="eyebrow">INGREDIENT INVENTORY</p>
     <h1>Pantry</h1>
     <p>Add what you have on hand, or check an item off your shopping list to add it here automatically.</p>
+    <a class="button" href="{{ url_for('main.pantry_suggestions') }}">Suggest recipes</a>
   </section>
 
   <section class="pantry-section">
@@ -14,15 +15,21 @@
     <form method="POST" class="pantry-form">
       <p class="form-field">
         <label for="pantry-name">Ingredient</label>
-        <input id="pantry-name" name="name" required>
+        <input id="pantry-name" name="name" value="{{ request.form.get('name', '') }}" required>
       </p>
       <p class="form-field">
         <label for="pantry-quantity">Quantity</label>
-        <input id="pantry-quantity" name="quantity" type="number" min="0.01" step="any" required>
+        <input id="pantry-quantity" name="quantity" type="number" min="0.01" step="any"
+               value="{{ request.form.get('quantity', '') }}" required>
       </p>
       <p class="form-field">
         <label for="pantry-unit">Unit</label>
-        <input id="pantry-unit" name="unit" placeholder="cups" required>
+        <input id="pantry-unit" name="unit" placeholder="cups" value="{{ request.form.get('unit', '') }}" required>
+      </p>
+      <p class="form-field">
+        <label for="pantry-expiration-date">Expiration date (optional)</label>
+        <input id="pantry-expiration-date" name="expiration_date" type="date"
+               value="{{ request.form.get('expiration_date', '') }}">
       </p>
       <button class="button" type="submit">Add item</button>
     </form>
@@ -31,7 +38,18 @@
     {% if pantry %}
       <ul class="pantry-items">
         {% for item in pantry %}
-          <li>{{ item.quantity }} {{ item.unit }} {{ item.name }}</li>
+          <li>
+            {{ item.quantity }} {{ item.unit }} {{ item.name }}
+            {% if item.expiration_date %}
+              {% set status = item.expiration_status(today) %}
+              <span class="pantry-expiration{% if status %} pantry-expiration-warning{% endif %}">
+                {% if status == 'expired' %}Expired on
+                {% elif status == 'expiring-soon' %}Expiring soon ·
+                {% else %}Expires on{% endif %}
+                <time datetime="{{ item.expiration_date.isoformat() }}">{{ item.expiration_date.strftime('%B %d, %Y') }}</time>
+              </span>
+            {% endif %}
+          </li>
         {% endfor %}
       </ul>
     {% else %}

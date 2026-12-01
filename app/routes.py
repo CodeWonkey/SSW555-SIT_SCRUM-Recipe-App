@@ -3,7 +3,11 @@ import uuid
 from flask import Blueprint, Response, abort, render_template, request, redirect, url_for, flash, send_file, session
 from werkzeug.utils import secure_filename
 from app.services.diet_labels import clean_diet_labels, diet_label_choices, is_unsuitable
-from app.services.measurement_conversion import convert_to_metric
+from app.services.measurement_conversion import (
+    CONVERSION_TARGETS,
+    MEASUREMENT_SYSTEMS,
+    convert_measurements,
+)
 from app.services.recipe_fetch import fetch_recipe_html
 from app.services.recipe_import import build_recipe_draft, extract_recipe
 from app.services.recipe_pdf import recipe_pdf
@@ -11,7 +15,7 @@ from app.services.recipe_share import recipe_share_text
 from app.services.recipes import RecipeNotFound, ReviewNotFound, ReviewPermissionDenied, RecipeService, Recipe
 from app.services.users import UserService
 from app.web.accounts import register_account_routes
-from app.web.forms import parse_recipe_form
+from app.web.forms import parse_recipe_form, parse_recipe_photo
 from app.web.inventory import register_inventory_routes
 from app.web.planning import register_planning_routes
 
@@ -110,16 +114,24 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
 
     def _scaled_view(recipe: Recipe):
         system = request.args.get("units", "original")
-        if system not in {"original", "metric"}:
+        if system not in MEASUREMENT_SYSTEMS:
             system = "original"
+        target_unit = request.args.get("target_unit", "")
+        if not any(target_unit in units for units in CONVERSION_TARGETS.values()):
+            target_unit = ""
         try:
             target = _requested_servings(recipe.servings)
             ingredients = service.scale_ingredients(recipe.id, target)
-            if system == "metric":
-                ingredients = convert_to_metric(ingredients)
+            if system != "original" or target_unit:
+                ingredients = convert_measurements(ingredients, system, target_unit)
         except ValueError as exc:
-            return recipe.servings, recipe.ingredients, "original", str(exc)
-        return target, ingredients, system, None
+            return recipe.servings, recipe.ingredients, "original", "", str(exc)
+        return target, ingredients, system, target_unit, None
+
+    @bp.get("/recipes/<recipe_id>/cook")
+    def cook_recipe(recipe_id: str):
+        recipe = _get_recipe_or_404(recipe_id)
+        return render_template("cook_recipe.html", recipe=recipe)
 
     @bp.get("/recipes/<recipe_id>")
     def recipe_detail(recipe_id: str):
@@ -127,7 +139,7 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
 
         user = current_user()
         
-        target_servings, ingredients, measurement_system, error = _scaled_view(recipe)
+        target_servings, ingredients, measurement_system, target_unit, error = _scaled_view(recipe)
 
         return render_template(
             "recipe_detail.html",
@@ -138,9 +150,23 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
             target_servings=target_servings,
             servings_error=error,
             measurement_system=measurement_system,
+            measurement_systems=MEASUREMENT_SYSTEMS,
+            target_unit=target_unit,
+            conversion_targets=CONVERSION_TARGETS,
             unsuitable=is_unsuitable(recipe, user),
             personal_note=user.personal_notes.get(recipe_id, "") if user else "",
         ), 400 if error else 200
+
+    @bp.get("/recipes/<recipe_id>/photo")
+    def recipe_photo(recipe_id: str):
+        photo = _get_recipe_or_404(recipe_id).photo
+        if photo is None:
+            abort(404)
+        return Response(
+            photo.data,
+            mimetype=photo.mimetype,
+            headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+        )
 
     @bp.post("/recipes/<recipe_id>/personal-note")
     def save_personal_note(recipe_id: str):
@@ -215,7 +241,8 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
                 )
 
             try:
-                new_recipe = Recipe(id=str(uuid.uuid4())[:8], **form_values)
+                photo = parse_recipe_photo(request.files.get("photo"))
+                new_recipe = Recipe(id=str(uuid.uuid4())[:8], photo=photo, **form_values)
                 service.create(new_recipe)
                 return redirect(url_for("main.home"))
             except ValueError as e:
@@ -235,13 +262,15 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
     @bp.route("/recipes/<recipe_id>/edit", methods=["GET", "POST"])
     def edit_recipe(recipe_id: str):
         recipe = _get_recipe_or_404(recipe_id)
+        draft = None
 
         if request.method == "POST":
             try:
-                service.update(
-                    recipe_id,
-                    **_recipe_form_values(existing_labels=recipe.diet_labels),
-                )
+                draft = _recipe_form_values(existing_labels=recipe.diet_labels)
+                photo = parse_recipe_photo(request.files.get("photo"))
+                if photo is not None:
+                    draft["photo"] = photo
+                service.update(recipe_id, **draft)
                 return redirect(url_for("main.recipe_detail", recipe_id=recipe_id))
             except ValueError as e:
                 flash(str(e), "danger")
@@ -249,6 +278,7 @@ def create_blueprint(service: RecipeService, users: UserService) -> Blueprint:
         return render_template(
             "add_recipe.html",
             recipe=recipe,
+            draft=draft,
             diet_label_choices=_label_choices(recipe.diet_labels),
         )
 

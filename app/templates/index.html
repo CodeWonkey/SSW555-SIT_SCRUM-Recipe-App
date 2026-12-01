@@ -56,6 +56,9 @@
     <div class="recipe-grid">
       {% for recipe in recipes %}
         <article class="recipe-card">
+          {% if recipe.photo %}
+            <img class="recipe-photo recipe-card-photo" src="{{ url_for('main.recipe_photo', recipe_id=recipe.id) }}" alt="Photo of {{ recipe.title }}" loading="lazy">
+          {% endif %}
           <p class="eyebrow">{{ recipe.tags|join(" · ") or "RECIPE" }}</p>
           <h3>
             <a href="{{ url_for('main.recipe_detail', recipe_id=recipe.id) }}">
