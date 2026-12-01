@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Pantry Suggestions · Recipe Journal{% endblock %}
+
+{% block content %}
+  <section class="intro">
+    <p class="eyebrow">PANTRY MATCHES</p>
+    <h1>Suggested recipes</h1>
+    <p>Recipes are ordered by the fewest ingredients you still need.</p>
+    <a class="button button-outline" href="{{ url_for('main.pantry') }}">Back to pantry</a>
+  </section>
+
+  {% if suggestions %}
+    <div class="recipe-grid">
+      {% for suggestion in suggestions %}
+        <article class="recipe-card">
+          <p class="availability-tag">{{ suggestion.availability }}</p>
+          <h2><a href="{{ url_for('main.recipe_detail', recipe_id=suggestion.recipe.id) }}">{{ suggestion.recipe.title }}</a></h2>
+          {% if suggestion.missing %}
+            <p class="missing-ingredients">Missing: {{ suggestion.missing|join(', ') }}</p>
+          {% else %}
+            <p class="missing-ingredients">All ingredients are available in your pantry.</p>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No recipes to suggest yet.</h3>
+      <p>Add a recipe to your cookbook, then return here to see pantry matches.</p>
+    </div>
+  {% endif %}
+{% endblock %}

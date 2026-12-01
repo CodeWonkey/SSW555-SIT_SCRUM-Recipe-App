@@ -5,7 +5,10 @@
   <section class="intro">
     <p class="eyebrow">SHOPPING CHECKLIST</p>
     <h1>Shopping List</h1>
-    <p>Ingredients from your selected recipes.</p>
+    <p>Ingredients from your selected recipes and weekly meal plan.</p>
+    <form method="POST" action="{{ url_for('main.prepare_shopping_list') }}">
+      <button class="button" type="submit">Prepare my list</button>
+    </form>
   </section>
 
   <section>
@@ -16,7 +19,7 @@
             <form method="POST" action="{{ url_for('main.check_shopping_item', item_index=loop.index0) }}">
               <label>
                 <input type="checkbox" name="checked" value="1" onchange="this.form.submit()"{% if (item.name.strip().casefold() ~ '|' ~ item.unit.strip().casefold()) in checked_items %} checked{% endif %}>
-                {{ item.quantity }} {{ item.unit }} {{ item.name }}
+                {{ '%.12g'|format(item.quantity) }} {{ item.unit }} {{ item.name }}
               </label>
             </form>
           </li>

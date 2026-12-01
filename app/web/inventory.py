@@ -1,6 +1,7 @@
 """Shopping checklist and pantry routes."""
 from flask import abort, render_template, request, redirect, url_for, flash, session
 
+from app.services.meal_plan import DAYS
 from app.services.recipes import Ingredient, RecipeNotFound
 
 
@@ -47,7 +48,59 @@ def register_inventory_routes(bp, service, users, current_user):
                 valid_recipe_ids.append(recipe_id)
         if valid_recipe_ids != recipe_ids:
             session["shopping_recipe_ids"] = valid_recipe_ids
-        return service.shopping_items(valid_recipe_ids)
+        return _combine_shopping_items([
+            *service.shopping_items(valid_recipe_ids),
+            *_prepared_shopping_items(),
+        ])
+
+    def _prepared_shopping_items() -> list[Ingredient]:
+        items = []
+        for item in session.get("prepared_shopping_items", []):
+            try:
+                items.append(Ingredient(item["name"], float(item["quantity"]), item["unit"]))
+            except (KeyError, TypeError, ValueError):
+                continue
+        return items
+
+    def _combine_shopping_items(items: list[Ingredient]) -> list[Ingredient]:
+        totals: dict[tuple[str, str], Ingredient] = {}
+        for item in items:
+            key = (item.name.strip().casefold(), item.unit.strip().casefold())
+            previous = totals.get(key)
+            totals[key] = Ingredient(
+                previous.name if previous else item.name,
+                (previous.quantity if previous else 0) + item.quantity,
+                previous.unit if previous else item.unit,
+            )
+        return list(totals.values())
+
+    @bp.post("/shopping-list/prepare")
+    def prepare_shopping_list():
+        user = current_user()
+        if user is None:
+            return redirect(url_for("main.login"))
+
+        meal_recipe_ids = []
+        for day, _label in DAYS:
+            for recipe_id in user.meal_plan.get(day, []):
+                try:
+                    service.get(recipe_id)
+                except RecipeNotFound:
+                    continue
+                meal_recipe_ids.append(recipe_id)
+
+        prepared_items = service.shopping_items_after_pantry(
+            meal_recipe_ids, user.pantry
+        )
+        session["prepared_shopping_items"] = [
+            {"name": item.name, "quantity": item.quantity, "unit": item.unit}
+            for item in prepared_items
+        ]
+        if meal_recipe_ids:
+            flash("Prepared your shopping list from the weekly meal plan.", "success")
+        else:
+            flash("Your weekly meal plan has no recipes yet.", "success")
+        return redirect(url_for("main.shopping_list"))
 
     @bp.post("/shopping-list/items/<int:item_index>/check")
     def check_shopping_item(item_index: int):
@@ -95,3 +148,27 @@ def register_inventory_routes(bp, service, users, current_user):
                 error = str(exc)
 
         return render_template("pantry.html", pantry=user.pantry, error=error)
+
+    @bp.get("/pantry/suggestions")
+    def pantry_suggestions():
+        user = current_user()
+        if user is None:
+            return redirect(url_for("main.login"))
+
+        suggestions = []
+        for recipe, _score, missing in service.pantry_suggestions(
+            item.name for item in user.pantry
+        ):
+            if not missing:
+                availability = "Ready to make"
+            elif len(missing) == len(recipe.ingredients):
+                availability = "No ingredients available"
+            else:
+                availability = "Missing ingredients"
+            suggestions.append({
+                "recipe": recipe,
+                "availability": availability,
+                "missing": missing,
+            })
+
+        return render_template("pantry_suggestions.html", suggestions=suggestions)

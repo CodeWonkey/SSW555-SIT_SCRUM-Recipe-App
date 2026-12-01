@@ -55,22 +55,33 @@
       <div class="form-field">
         <label for="units">Measurement Units</label>
         <select id="units" name="units">
-          <option value="original" {% if measurement_system == 'original' %}selected{% endif %}>
-            Original
-          </option>
-          <option value="metric" {% if measurement_system == 'metric' %}selected{% endif %}>
-            Metric
-          </option>
+          {% for value, label in measurement_systems.items() %}
+            <option value="{{ value }}"{% if measurement_system == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="target-unit">Convert to a specific unit</label>
+        <select id="target-unit" name="target_unit" aria-describedby="conversion-hint">
+          <option value="">Use measurement system</option>
+          {% for group, options in conversion_targets.items() %}
+            <optgroup label="{{ group }}">
+              {% for unit in options %}
+                <option value="{{ unit }}"{% if target_unit == unit %} selected{% endif %}>{{ unit }}</option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
         </select>
       </div>
       <button type="submit" class="button">Update servings</button>
       <button type="submit" class="button button-outline">Update measurements</button>
 
-      <a href="{{ url_for('main.recipe_detail', recipe_id=recipe.id, units=measurement_system) }}">
+      <a href="{{ url_for('main.recipe_detail', recipe_id=recipe.id, units=measurement_system, target_unit=target_unit or none) }}">
         Reset to {{ recipe.servings }}
       </a>
     </form>
     <p class="field-hint" id="servings-hint">Original recipe: {{ recipe.servings }} servings. Changing servings adjusts ingredient amounts without changing your saved recipe.</p>
+    <p class="field-hint" id="conversion-hint">A specific unit overrides the measurement system. Converting between weight and volume uses an approximate ingredient density when available.</p>
     {% if servings_error %}
       <p class="form-error" id="servings-error" role="alert">{{ servings_error }}</p>
     {% endif %}
@@ -127,7 +138,9 @@
   </form>
 
   {% if is_saved %}
-    <button type="button" class="button button-outline" disabled>Saved</button>
+    <form method="POST" action="{{ url_for('main.remove_favorite', recipe_id=recipe.id) }}">
+      <button type="submit" class="button button-outline">Remove from Favorites</button>
+    </form>
   {% else %}
     <form method="POST" action="{{ url_for('main.save_favorite', recipe_id=recipe.id) }}">
       <button type="submit" class="button button-outline">Save to Favorites</button>

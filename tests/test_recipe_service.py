@@ -1,6 +1,7 @@
 import unittest
 
 from app.services.recipes import Ingredient, Recipe, RecipeNotFound, RecipeService
+from app.services.pantry import PantryItem
 
 
 def sample_service() -> RecipeService:
@@ -96,13 +97,44 @@ class RecipeServiceTests(unittest.TestCase):
         self.assertEqual(tomatoes.quantity, 3)
         self.assertEqual(tomatoes.unit, "cups")
 
-    def test_pantry_suggestions_rank_by_available_ingredient_fraction(self):
+    def test_shopping_items_after_pantry_omits_covered_and_keeps_shortfalls(self):
+        items = self.service.shopping_items_after_pantry(
+            ["pasta", "soup"],
+            [
+                PantryItem("Tomatoes", 3, "cups"),
+                PantryItem("Olive oil", 0.5, "tbsp"),
+            ],
+        )
+
+        self.assertEqual(
+            [(item.name, item.quantity, item.unit) for item in items],
+            [("Olive oil", 0.5, "tbsp"), ("Water", 500, "ml")],
+        )
+
+    def test_pantry_suggestions_rank_by_fewest_missing_ingredients(self):
         results = self.service.pantry_suggestions(["tomatoes", "olive oil"])
         self.assertEqual(results[0][0].id, "pasta")
         self.assertEqual(results[0][1], 1.0)
         self.assertEqual(results[0][2], [])
         self.assertEqual(results[1][1], 0.5)
         self.assertEqual(results[1][2], ["Water"])
+
+    def test_pantry_suggestions_rank_by_missing_count_not_match_fraction(self):
+        self.service.create(Recipe(
+            "one-missing", "One Missing", [Ingredient("Salt", 1, "tsp")], ["Mix"], servings=1
+        ))
+        self.service.create(Recipe(
+            "many-missing", "Many Missing", [
+                Ingredient("Tomatoes", 1, "cup"),
+                Ingredient("Basil", 1, "tsp"),
+                Ingredient("Garlic", 1, "clove"),
+            ], ["Mix"], servings=1
+        ))
+        results = self.service.pantry_suggestions(["tomatoes"])
+
+        self.assertEqual([recipe.id for recipe, _score, _missing in results], [
+            "one-missing", "pasta", "soup", "many-missing",
+        ])
 
     def test_empty_pantry_returns_zero_match_scores(self):
         results = self.service.pantry_suggestions([])
