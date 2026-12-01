@@ -134,6 +134,17 @@
     </form>
   {% endif %}
 
+  {% if is_cook_later %}
+    <form method="POST" action="{{ url_for('main.remove_cook_later', recipe_id=recipe.id) }}">
+      <input type="hidden" name="source" value="recipe_detail">
+      <button type="submit" class="button button-outline">Remove from Cook Later</button>
+    </form>
+  {% else %}
+    <form method="POST" action="{{ url_for('main.save_cook_later', recipe_id=recipe.id) }}">
+      <button type="submit" class="button button-outline">Cook Later</button>
+    </form>
+  {% endif %}
+
   {% if is_saved %}
   <section>
     <h2>Personal Notes</h2>
