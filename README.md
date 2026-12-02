@@ -1,7 +1,10 @@
 # CS555 Recipe Journal
+
 [![Tests](https://github.com/CodeWonkey/SSW555-SIT_SCRUM-Recipe-App/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/CodeWonkey/SSW555-SIT_SCRUM-Recipe-App/actions/workflows/tests.yml)
 
-A team-owned starter for the recipe journal project. It includes a runnable Flask page, a recipe service, CSS, a story-to-test planning matrix, and a notebook. The current service keeps data in memory; it is intended for prototyping and tests, not persistent storage. This scaffold was built for this project; the course example repository was not copied.
+Recipe Journal is a team-developed web application built over four Agile sprints for CS555. The application allows users to collect, organize, and personalize recipes, manage pantry ingredients, plan weekly meals, generate shopping lists, and simplify the cooking experience.
+
+The application is built using Python, Flask, Jinja templates, JavaScript, and CSS. It includes automated testing and GitHub Actions for continuous integration. The application currently uses in-memory storage rather than a persistent database.
 
 ## Team members
 
@@ -12,10 +15,38 @@ A team-owned starter for the recipe journal project. It includes a runnable Flas
 - Jamie Weirick
 - Turan Islamli
 
+## Sprint Overview
 
-## Sprint 1
+- **Sprint 1:** User accounts, recipe creation, recipe details, and recipe search.
+- **Sprint 2:** Favorites, recipe reviews, meal planning, and usability improvements.
+- **Sprint 3:** Pantry management, dietary preferences, ingredient conversions, and code refactoring.
+- **Sprint 4:** Final feature development, integration, usability improvements, automated testing, and project delivery.
 
-The proposed sprint covers US-01 (add a recipe), US-02 (create an account), US-03 (view recipe details), and US-04 (search by name or ingredient). See [`docs/sprint-1-plan.md`](docs/sprint-1-plan.md) for points, tasks, acceptance criteria, and the integration order. Assign one story to each team member and confirm the estimates together before the sprint starts.
+## Sprint 4 — Final Deliverables
+
+Sprint 4 focused on completing the cooking and meal-planning workflow while maintaining compatibility with previously implemented features.
+
+| Story ID | User Story | Owner |
+|---|---|---|
+| US-29 | Filter recipes by tag or favorites | Daniel |
+| US-32 | Use a cooking timer | Daniel |
+| US-33 | Edit a weekly meal plan | Jocelyn |
+| US-43 | UI improvements | Jocelyn |
+| US-35 | Add personal notes to a recipe | Turan |
+| US-39 | Add a recipe to a cook-later list | Turan |
+| US-34 | Add a photo to a recipe | Ayden |
+| US-40 | Receive ingredient expiration alerts | Ayden |
+| US-31 | Remove a recipe from favorites | Vikram |
+| US-36 | Suggest recipes based on available pantry items | Vikram |
+| US-38 | Auto-generate shopping list from weekly meal plan | Vikram |
+| US-37 | Enable hands-free cooking mode | Jamie |
+| US-42 | Track leftover meals | Jamie |
+
+## Development and Quality Assurance
+
+Throughout the four sprints, the team followed Agile and Scrum practices, using Trello for backlog management and GitHub for version control, feature branches, pull requests, and peer reviews.
+
+The final application includes 401 passing Python tests, additional JavaScript tests, and automated GitHub Actions checks on Python 3.11 and Python 3.12.
 
 ## Get started
 
@@ -39,14 +70,17 @@ python -m pytest
 ## Project map
 
 ```text
-app/                       Flask app and recipe domain service
-app/services/recipes.py    In-memory recipe operations
+app/                       Flask application
+app/models.py              Application data models
+app/routes.py              Core application routes
+app/services/              Recipe, user, and business logic
+app/web/                   Feature-specific web routes
 app/templates/             Jinja page templates
-app/static/css/styles.css  Shared starter styles
-tests/                     Unit and web smoke tests
-docs/story-test-matrix.md  Suggested test coverage for US-01–US-40
-docs/sprint-1-plan.md     Proposed first sprint and test ownership
-notebooks/                 Data model exploration notebook
+app/static/css/            Application styling
+app/static/js/             Client-side functionality
+tests/                     Automated Python and JavaScript tests
+docs/                      Project documentation and story planning
+notebooks/                 Data model exploration
 ```
 
 ## Working agreements
@@ -56,6 +90,8 @@ notebooks/                 Data model exploration notebook
 - Add or update tests with each behavior change.
 - Open a pull request for review; avoid committing directly to the default branch.
 - Keep secrets and real user data out of the repository.
+- Address all requested changes and obtain reviewer approval before merging pull requests.
+- Ensure all required GitHub Actions checks pass before merging into the main branch.
 
 ## Sharing a recipe
 
@@ -85,5 +121,9 @@ No additional dependencies or API keys are needed. Nutrition is reported data,
 not automatically calculated from ingredients, and uses the existing in-memory
 storage (data is lost on restart).
 
-The app has no database. Recipe and user data use in-memory services. See the
-story-to-test matrix for implemented behavior and remaining planned features.
+The application currently uses in-memory services rather than a persistent
+database. Recipe and user data remain available while the application is
+running but are lost when the server restarts.
+
+Future improvements could include persistent database storage, enhanced
+browser compatibility, and further usability improvements.
